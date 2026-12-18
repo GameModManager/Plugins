@@ -1,5 +1,7 @@
 {
   "packages": [
-    "vcrun2022"
+    "vcrun2022",
+    "xact",
+    "faudio"
   ]
 }
