@@ -10,7 +10,7 @@
 #include "Fallout4SaveGame.h"
 #include "GamebryoSaveAbi.h"
 
-#include "gmm_abi_v2.h"
+#include "Fallout4SaveParser.h"
 
 #include <cstdlib>
 #include <cstring>
@@ -43,3 +43,23 @@ extern "C" int fallout4_save_parser(const char *path, const char *game_id,
     return 0;
   }
 }
+
+#ifdef GMM_EXTENSIONS_V1
+namespace {
+
+int parse_counted(GmmSaveParserFnV2 parser, void *user_data, const char *path,
+                  const char *game_id, GmmCountedSaveV1 *out) noexcept {
+  if (parser != &fallout4_save_parser || user_data)
+    return 0;
+  return gmm::gamebryo::parse_counted_save(&make_fallout4, "f4se", path,
+                                           game_id, out);
+}
+
+}  // namespace
+
+extern "C" const GmmPluginExtensionsV1 *gmm_query_extensions_v1(
+    uint32_t version, size_t registration_size, size_t save_size) {
+  return gmm::gamebryo::query_extensions<&parse_counted>(
+      version, registration_size, save_size);
+}
+#endif
