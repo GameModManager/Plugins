@@ -232,10 +232,16 @@ GmmSaveOverlayV2 *gamebryo_save_overlay(const GmmSaveDataV2 *save,
   // Build kv rows: save number, plugin count, light plugin count.
   char num[32];
   std::snprintf(num, sizeof(num), "%u", save->save_number);
+  // The legacy overlay sees just the fixed arrays, even when the host
+  // holds a complete counted save. A full array gives only a lower bound.
+  auto format_count = [](char (&text)[32], uint32_t count) {
+    std::snprintf(text, sizeof(text), "%u%s", count,
+                  count == GMM_SAVE_MAX_PLUGINS ? "+" : "");
+  };
   char pc[32];
-  std::snprintf(pc, sizeof(pc), "%u", save->plugin_count);
+  format_count(pc, save->plugin_count);
   char lpc[32];
-  std::snprintf(lpc, sizeof(lpc), "%u", save->light_plugin_count);
+  format_count(lpc, save->light_plugin_count);
   const char *keys[3]   = {"Save #", "Plugins", "Light plugins"};
   const char *values[3] = {num, pc, lpc};
 
