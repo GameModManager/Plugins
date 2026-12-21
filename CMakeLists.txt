@@ -298,6 +298,12 @@ target_include_directories(EventBusViewer PRIVATE
 )
 target_link_libraries(EventBusViewer PRIVATE Qt6::Widgets)
 target_compile_definitions(EventBusViewer PRIVATE VERSION="${GMM_VERSION}")
+if(APPLE)
+    # EventBusViewer intentionally resolves the host's EventBus singleton at
+    # load time. Unlike ELF, Apple's linker rejects undefined symbols in a
+    # MODULE unless dynamic lookup is enabled explicitly.
+    target_link_options(EventBusViewer PRIVATE "-Wl,-undefined,dynamic_lookup")
+endif()
 set_target_properties(EventBusViewer PROPERTIES
     PREFIX ""
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/plugins"
