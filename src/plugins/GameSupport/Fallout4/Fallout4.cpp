@@ -20,6 +20,7 @@
  */
 
 #include "plugin.hpp"
+#include "GamebryoFeatures.h"
 
 #include "Fallout4SaveParser.h"
 #include "GamebryoSaveAbi.h"
@@ -119,6 +120,9 @@ extern "C" void gmm_register_v2(GmmRegistrationCtxV2 *raw) {
       .save_parser("Fallout4", &fallout4_save_parser)
       /* Save overlay: per-game rich metadata (Saves tab generic widget). */
       .save_overlay("Fallout4", &gmm::gamebryo::gamebryo_save_overlay);
+
+  /* Structured feature data (saves INI, archive list key). */
+  gmm_gamebryo::register_features(raw, "Fallout4.ini");
 }
 
 /* -- Version guard -- */
