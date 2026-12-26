@@ -134,8 +134,10 @@ extern "C" uint32_t gmm_abi_version(void) {
  * engine treats those fields as absent, matching pre-v2.1 behavior.
  */
 extern "C" uint64_t gmm_abi_features(void) {
-  // Bit numbers mirror GMM_FEATURE_* in Core's plugin_loader.h:
-  //   SAVE_SCREENSHOT=0, SAVE_ALL_FILES=1, SAVE_MEDIUM=2,
-  //   SAVE_OVERLAY=3, GAME_VARIANTS=4.
+#ifdef GMM_EXTENSIONS_V1
+  return GMM_V2_FEATURE_SAVE_SCREENSHOT | GMM_V2_FEATURE_SAVE_ALL_FILES |
+         GMM_V2_FEATURE_SAVE_OVERLAY;
+#else
   return (1ull << 0) | (1ull << 1) | (1ull << 3);
+#endif
 }

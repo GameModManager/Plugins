@@ -71,6 +71,20 @@ Manages plugin discovery and load order:
 - `load_profile()` / `save_profile()` - MO2-compatible profiles
 - `write_plugins_txt_for_launch()` - Generate plugins.txt
 
+### Counted save results
+
+When built with `gmm_abi_extensions.h`, SkyrimSpecialEdition (including Skyrim
+and Skyrim VR) and Fallout4 export `gmm_query_extensions_v1`. Query with
+`GMM_EXTENSIONS_V1`, `sizeof(GmmRegistrationCtxV2)` and `sizeof(GmmSaveDataV2)`.
+Older headers and hosts still use the existing v2 registrations.
+
+Pass the registered parser and its user data to `parse_save` with a zeroed
+`GmmCountedSaveV1` whose `struct_size` is set. Read metadata from `legacy`
+and use the counted plugin lists for the full load order. Only the legacy
+arrays stop at 256 entries. Copy any borrowed data before calling the same
+module's `release_save` once after every call, including failure. Release
+each non-null overlay separately with that module's `release_overlay`.
+
 ## Building
 
 This module requires:

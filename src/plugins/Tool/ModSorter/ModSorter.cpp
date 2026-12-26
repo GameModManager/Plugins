@@ -11,17 +11,22 @@
 #include <cstdio>
 #include <cstring>
 #include <memory>
+#include <regex>
+#include <string>
+#include <utility>
+#include <vector>
 
 static std::unique_ptr<engine::Sorter::IsaacSortProvider> g_provider;
 
 /* -- C ABI sort function called by the engine -- */
 static const char *const *isaac_sort(const char *const *mod_folders, size_t count,
-                                     void *user_data) {
-  if (!g_provider)
+                                     void * /*user_data*/) noexcept try {
+  if (!g_provider || (count && !mod_folders))
     return nullptr;
 
   // Build ModInfo list from folder names
   std::vector<engine::Sorter::ModInfo> mods;
+  mods.reserve(count);
   for (size_t i = 0; i < count; ++i) {
     engine::Sorter::ModInfo info;
     info.folder_name  = mod_folders[i] ? mod_folders[i] : "";
@@ -37,21 +42,24 @@ static const char *const *isaac_sort(const char *const *mod_folders, size_t coun
       }
     }
 
-    mods.push_back(info);
+    mods.push_back(std::move(info));
   }
 
-  // Sort
-  auto result = g_provider->sort(mods);
-
-  // Build output array (null-terminated)
+  // Both the pointers and the strings they reference stay valid until
+  // the next call on this thread. The host copies them on return.
+  static thread_local std::vector<std::string> folders;
   static thread_local std::vector<const char *> output;
+  folders = g_provider->sort(mods).sorted_folders;
   output.clear();
-  for (const auto &folder : result.sorted_folders) {
+  output.reserve(folders.size() + 1);
+  for (const auto &folder : folders) {
     output.push_back(folder.c_str());
   }
   output.push_back(nullptr);
 
   return output.data();
+} catch (...) {
+  return nullptr;
 }
 
 /* -- Plugin entry point -- */
