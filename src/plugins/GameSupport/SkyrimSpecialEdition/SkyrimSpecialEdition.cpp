@@ -15,6 +15,7 @@
  */
 
 #include "plugin.hpp"
+#include "GamebryoFeatures.h"
 
 #include "SkyrimSESaveParser.h"
 #include "GamebryoSaveAbi.h"
@@ -126,6 +127,9 @@ extern "C" void gmm_register_v2(GmmRegistrationCtxV2 *raw) {
       .game_variant("skyrimse", "steam", "Steam")
       .game_variant("skyrimse", "gog", "GOG")
       .game_variant("skyrimse", "epic", "Epic Games Store");
+
+  /* Structured feature data (saves INI, archive list key). */
+  gmm_gamebryo::register_features(raw, "Skyrim.ini");
 }
 
 /* -- Version guard -- */
