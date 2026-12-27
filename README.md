@@ -83,3 +83,7 @@ This module requires:
 - `engine::GameKnowledge` - Game metadata
 - `engine::PlatformInterface` - Platform-specific paths
 - `engine::PluginDatabase` - Plugin management
+## Official repository
+
+`repo/` builds the plugins GMM offers for download and writes `repo.json`
+(`.github/workflows/plugin-repository.yml`, run by a `repo-*` tag).

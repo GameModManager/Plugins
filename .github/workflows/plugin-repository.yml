@@ -1,0 +1,73 @@
+# Builds the v3 plugins and publishes them, with repo.json, on the "repository"
+# release. Run by hand or by pushing a repo-* tag; never on ordinary pushes.
+name: Plugin repository
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["repo-*"]
+
+env:
+  SDK_REF: plugin-api-v3  # ABI repo ref that provides uibase
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: GameModManager/ABI, ref: "${{ env.SDK_REF }}", path: abi }
+      - uses: jurplel/install-qt-action@v4
+        with: { version: "6.7.3", modules: "" }
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build g++-14 libspdlog-dev liblz4-dev zlib1g-dev
+      - run: python3 -m unittest discover -s repo/tests
+      - run: |
+          cmake -S repo -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_COMPILER=g++-14 -DGMM_UIBASE_DIR=$PWD/abi/uibase
+          cmake --build build
+      - uses: actions/upload-artifact@v4
+        with: { name: linux-x86_64, path: build/Fallout4.so }
+
+  windows:
+    runs-on: windows-2022
+    continue-on-error: true  # uibase has not been built on Windows yet
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: GameModManager/ABI, ref: "${{ env.SDK_REF }}", path: abi }
+      - uses: jurplel/install-qt-action@v4
+        with: { version: "6.7.3", arch: win64_msvc2019_64 }
+      - uses: ilammy/msvc-dev-cmd@v1
+      - run: vcpkg install spdlog lz4 zlib --triplet x64-windows
+      - run: >
+          cmake -S repo -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          -DGMM_UIBASE_DIR=${{ github.workspace }}/abi/uibase
+          -DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake
+      - run: cmake --build build
+      - uses: actions/upload-artifact@v4
+        with: { name: windows-x86_64, path: build/Fallout4.dll }
+
+  publish:
+    needs: [linux, windows]
+    if: ${{ !cancelled() && needs.linux.result == 'success' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: built }
+      - run: |
+          builds="--build linux-x86_64=built/linux-x86_64"
+          [ -d built/windows-x86_64 ] && builds="$builds --build windows-x86_64=built/windows-x86_64"
+          python3 repo/make_repo.py --out dist --commit "$GITHUB_SHA" $builds \
+            --base-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/repository"
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view repository >/dev/null 2>&1 ||
+            gh release create repository --prerelease --title "Plugin repository" \
+              --notes "Built plugins and repo.json for GameModManager's plugin store."
+          gh release upload repository dist/* --clobber
