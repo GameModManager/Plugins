@@ -83,14 +83,34 @@ add_game_plugin(TheBindingOfIsaacRebirth
     src/plugins/GameSupport/TheBindingOfIsaacRebirth/TheBindingOfIsaacRebirth.cpp
 )
 
-add_game_plugin(Fallout4
-    src/plugins/GameSupport/Fallout4/Fallout4.cpp
-    src/plugins/GameSupport/Fallout4/Fallout4SaveParser.cpp
-)
-target_link_libraries(Fallout4 PRIVATE GMM_Gamebryo)
-target_include_directories(Fallout4 PRIVATE
-    src/plugins/GameSupport/Fallout4
-)
+# Fallout 4 is the test bed for plugin API v3 (uibase, from the ABI repo). With
+# the option on, the v3 plugin is built under the same name as the v2 one.
+option(GMM_PLUGIN_API_V3 "Build plugins ported to API v3" OFF)
+if(GMM_PLUGIN_API_V3)
+    if(NOT TARGET uibase)  # standalone build; inside Core it already exists
+        foreach(p "${CMAKE_CURRENT_SOURCE_DIR}/../ABI/uibase"
+                  "${CMAKE_CURRENT_SOURCE_DIR}/../abi/uibase")
+            if(EXISTS "${p}/CMakeLists.txt")
+                add_subdirectory("${p}" uibase)
+                break()
+            endif()
+        endforeach()
+    endif()
+    gmm_add_plugin(Fallout4 src/plugins/GameSupport/Fallout4/v3/Fallout4.cpp)
+    target_link_libraries(Fallout4 PRIVATE GMM_Gamebryo)
+    set_target_properties(Fallout4 PROPERTIES
+        CXX_STANDARD 23
+        LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/plugins")
+else()
+    add_game_plugin(Fallout4
+        src/plugins/GameSupport/Fallout4/Fallout4.cpp
+        src/plugins/GameSupport/Fallout4/Fallout4SaveParser.cpp
+    )
+    target_link_libraries(Fallout4 PRIVATE GMM_Gamebryo)
+    target_include_directories(Fallout4 PRIVATE
+        src/plugins/GameSupport/Fallout4
+    )
+endif()
 
 add_game_plugin(FomodInstaller
     src/plugins/InstallerSupport/FomodInstaller/fomod_installer.cpp
@@ -241,6 +261,7 @@ if(GMM_BUILD_TESTS)
     # (identity, knowledge hooks, order encoding, save parser) plus a
     # synthetic-.fos parse through the registered parser. Depends on the
     # Fallout4 target so the .so exists before the test runs.
+    if(NOT GMM_PLUGIN_API_V3)  # drives the v2 entry points
     add_executable(test_fallout4
         tests/Fallout4/test_fallout4.cpp
     )
@@ -260,6 +281,7 @@ if(GMM_BUILD_TESTS)
         add_test(NAME fallout4.${case}
                  COMMAND test_fallout4 ${case})
     endforeach()
+    endif()
 endif()
 
 # Isaac Mod Sorter - needs Core engine/sort headers + yaml-cpp
