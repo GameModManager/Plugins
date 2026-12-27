@@ -1,11 +1,14 @@
-# Builds the v3 plugins and publishes them, with repo.json, on the "repository"
-# release. Run by hand or by pushing a repo-* tag; never on ordinary pushes.
+# Builds the v3 plugins. A repo-* tag (or a manual run) also publishes them,
+# with repo.json, on the "repository" release. Branch pushes that touch the
+# repository files only check that it builds.
 name: Plugin repository
 
 on:
   workflow_dispatch:
   push:
     tags: ["repo-*"]
+    branches: [plugin-api-v3]
+    paths: ["repo/**", ".github/workflows/plugin-repository.yml"]
 
 env:
   SDK_REF: plugin-api-v3  # ABI repo ref that provides uibase
@@ -51,7 +54,7 @@ jobs:
 
   publish:
     needs: [linux, windows]
-    if: ${{ !cancelled() && needs.linux.result == 'success' }}
+    if: ${{ !cancelled() && needs.linux.result == 'success' && github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
