@@ -98,6 +98,8 @@ extern "C" void gmm_register_v2(GmmRegistrationCtxV2 *raw) {
       .hook("mygames_folder", "Fallout4")
       .hook("executables", "Fallout4.exe,Fallout4Launcher.exe,f4se_loader.exe")
       .hook("steam_appid", "377160")
+      .hook("game_cover_url", "https://shared.steamstatic.com/store_item_assets/"
+                              "steam/apps/377160/library_600x900_2x.jpg")
       .hook("game_icon_url", "https://cdn.cloudflare.steamstatic.com/"
                              "steamcommunity/public/images/apps/377160/"
                              "4779b4257a79b821717aaec10e6ddd5074bb5680.ico")

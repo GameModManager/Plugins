@@ -94,6 +94,8 @@ extern "C" void gmm_register_v2(GmmRegistrationCtxV2 *raw) {
       .hook("mygames_folder", "Skyrim Special Edition")
       .hook("executables", "SkyrimSE.exe,SkyrimSELauncher.exe,skse64_loader.exe")
       .hook("steam_appid", "489830")
+      .hook("game_cover_url", "https://shared.steamstatic.com/store_item_assets/"
+                              "steam/apps/489830/library_600x900_2x.jpg")
       .hook("game_icon_url", "https://cdn2.steamgriddb.com/icon/"
                              "20d749bc05f47d2bd3026ce457dcfd8e/32/64x64.png")
       /* Tool: LOOT */

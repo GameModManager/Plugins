@@ -226,6 +226,9 @@ void run_registration() {
     CHECK(icon->find("/apps/377160/") != std::string::npos);
   }
 
+  const std::string *cover = find_hook("game_cover_url");
+  CHECK(cover && cover->find("/apps/377160/library_600x900_2x.jpg") != std::string::npos);
+
   const std::string *loot = find_hook("loot_game_id");
   CHECK(loot && *loot == "fallout4");
 

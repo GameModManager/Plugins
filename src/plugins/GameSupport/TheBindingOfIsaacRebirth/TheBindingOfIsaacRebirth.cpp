@@ -329,6 +329,8 @@ extern "C" void gmm_register_v2(GmmRegistrationCtxV2 *raw) {
       .hook("executables", "REPENTOGONLauncher/REPENTOGONLauncher.exe,isaac-ng.exe,"
                            "The Binding of Isaac Rebirth.app")
       .hook("steam_appid", "250900")
+      .hook("game_cover_url", "https://shared.steamstatic.com/store_item_assets/"
+                              "steam/apps/250900/library_600x900_2x.jpg")
       .hook("game_icon_url", "https://cdn2.steamgriddb.com/icon/"
                              "bc573864331a9e42e4511de6f678aa83/4/128x128.png")
       .hook("download_sources", "Nexus Mods,Steam")

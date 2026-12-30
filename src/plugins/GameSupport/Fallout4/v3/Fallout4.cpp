@@ -317,6 +317,9 @@ public:
         {"case_sensitive", "false"},
         {"localappdata_folder", kFolder},
         {"mygames_folder", kFolder},
+        {"game_cover_url",
+         "https://shared.steamstatic.com/store_item_assets/steam/apps/377160/"
+         "library_600x900_2x.jpg"},
         {"game_icon_url",
          "https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/"
          "377160/4779b4257a79b821717aaec10e6ddd5074bb5680.ico"},
