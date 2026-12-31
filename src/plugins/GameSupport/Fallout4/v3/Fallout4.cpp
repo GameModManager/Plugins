@@ -12,6 +12,10 @@
 #include <QRegularExpression>
 #include <QTextStream>
 
+#include <uibase/game_features/dataarchives.h>
+#include <uibase/game_features/igamefeatures.h>
+#include <uibase/game_features/localsavegames.h>
+#include <uibase/gmm/archives.h>
 #include <uibase/executableinfo.h>
 #include <uibase/gmm/game.h>
 #include <uibase/gmm/saves.h>
@@ -126,6 +130,47 @@ private:
   ::gmm::gamebryo::SaveInfo info_;
 };
 
+// MO2's game features for Fallout 4.
+class Fallout4Archives : public MOBase::DataArchives, public MOBase::gmm::IArchiveListKey {
+public:
+  QStringList vanillaArchives() const override {
+    return {"Fallout4 - Textures1.ba2",   "Fallout4 - Textures2.ba2",
+            "Fallout4 - Textures3.ba2",   "Fallout4 - Textures4.ba2",
+            "Fallout4 - Textures5.ba2",   "Fallout4 - Textures6.ba2",
+            "Fallout4 - Textures7.ba2",   "Fallout4 - Textures8.ba2",
+            "Fallout4 - Textures9.ba2",   "Fallout4 - Meshes.ba2",
+            "Fallout4 - MeshesExtra.ba2", "Fallout4 - Voices.ba2",
+            "Fallout4 - Sounds.ba2",      "Fallout4 - Interface.ba2",
+            "Fallout4 - Animations.ba2",  "Fallout4 - Materials.ba2",
+            "Fallout4 - Shaders.ba2",     "Fallout4 - Startup.ba2",
+            "Fallout4 - Misc.ba2"};
+  }
+  // GMM adds and removes the profile's archives itself, for the run only.
+  QStringList archives(const MOBase::IProfile *) const override {
+    return vanillaArchives();
+  }
+  void addArchive(MOBase::IProfile *, int, const QString &) override {}
+  void removeArchive(MOBase::IProfile *, const QString &) override {}
+
+  QString archiveListIni() const override { return "Fallout4.ini"; }
+  QString archiveListSection() const override { return "Archive"; }
+  QString archiveListKey() const override { return "sResourceArchiveList2"; }
+};
+
+class Fallout4LocalSavegames : public MOBase::LocalSavegames {
+public:
+  explicit Fallout4LocalSavegames(const IPluginGame &game) : game_(game) {}
+  MappingType mappings(const QDir &profileSaveDir) const override {
+    return {{profileSaveDir.absolutePath(),
+             game_.documentsDirectory().absoluteFilePath("Saves"), true, true}};
+  }
+  // GMM writes sLocalSavePath itself, so there is nothing to prepare.
+  bool prepareProfile(MOBase::IProfile *) override { return false; }
+
+private:
+  const IPluginGame &game_;
+};
+
 class GameFallout4 : public IPluginGame,
                      public IPluginDiagnose,
                      public MOBase::gmm::IGameBuilds,
@@ -139,7 +184,12 @@ class GameFallout4 : public IPluginGame,
 
 public:
   // -- IPlugin
-  bool init(IOrganizer *) override { return true; }
+  bool init(IOrganizer *organizer) override {
+    auto *features = organizer->gameFeatures();
+    features->registerFeature(this, std::make_shared<Fallout4Archives>(), 0);
+    features->registerFeature(this, std::make_shared<Fallout4LocalSavegames>(*this), 0);
+    return true;
+  }
   QString name() const override { return "Fallout 4"; }
   QString author() const override { return "GameModManager Team"; }
   QString description() const override {
