@@ -29,10 +29,10 @@ if [ ! -f "${ABI_HEADER}" ]; then
 fi
 
 # ABI enum constants: identifiers GMM_* on lines with '=' inside enum.
-ABI_IDS="$(grep -oE 'GMM_[A-Z_]+' "${ABI_HEADER}" | sort -u | grep -E 'GMM_(SAVES|OVERLAY|PREVIEW|ANIM|SORT|TOOL|STAGE|VALIDATE|EVENT|DIAGNOSE|ORDER)' )"
+ABI_IDS="$(grep -oE 'GMM_[A-Z0-9_]+' "${ABI_HEADER}" | sort -u | grep -E 'GMM_(SAVES|OVERLAY|PREVIEW|ANIM|SORT|TOOL|STAGE|VALIDATE|EVENT|DIAGNOSE|ORDER)' )"
 
 # Simpler: extract from enum lines.
-ABI_IDS="$(grep 'enum { GMM_' "${ABI_HEADER}" | grep -v 'GMM_LOG_' | grep -oE 'GMM_[A-Z_]+' | sort -u)"
+ABI_IDS="$(grep 'enum { GMM_' "${ABI_HEADER}" | grep -v 'GMM_LOG_' | grep -oE 'GMM_[A-Z0-9_]+' | sort -u)"
 
 while IFS= read -r id; do
     [ -n "${id}" ] || continue
@@ -52,7 +52,7 @@ done <<< "${MANIFEST_IDS}"
 
 # SDK references: GMM_* constants used in sdk headers.
 if [ -d "${SDK_DIR}/include" ]; then
-    SDK_IDS="$(grep -rhoE 'GMM_[A-Z_]+' "${SDK_DIR}/include" | sort -u | grep -E 'GMM_(SAVES|OVERLAY|PREVIEW|ANIM|SORT|TOOL|STAGE|VALIDATE|EVENT|DIAGNOSE|ORDER)')"
+    SDK_IDS="$(grep -rhoE 'GMM_[A-Z0-9_]+' "${SDK_DIR}/include" | sort -u | grep -E 'GMM_(SAVES|OVERLAY|PREVIEW|ANIM|SORT|TOOL|STAGE|VALIDATE|EVENT|DIAGNOSE|ORDER)')"
     while IFS= read -r id; do
         [ -n "${id}" ] || continue
         if ! printf '%s\n' "${MANIFEST_IDS}" | grep -qxF "${id}"; then
