@@ -20,6 +20,7 @@
  */
 
 #include "plugin.hpp"
+#include "GamebryoFeatures.h"
 
 #include "Fallout4SaveParser.h"
 #include "GamebryoSaveAbi.h"
@@ -121,6 +122,9 @@ extern "C" void gmm_register_v2(GmmRegistrationCtxV2 *raw) {
       .save_parser("Fallout4", &fallout4_save_parser)
       /* Save overlay: per-game rich metadata (Saves tab generic widget). */
       .save_overlay("Fallout4", &gmm::gamebryo::gamebryo_save_overlay);
+
+  /* Structured feature data (saves INI, archive list key). */
+  gmm_gamebryo::register_features(raw, "Fallout4.ini");
 }
 
 /* -- Version guard -- */
@@ -136,8 +140,10 @@ extern "C" uint32_t gmm_abi_version(void) {
  * engine treats those fields as absent, matching pre-v2.1 behavior.
  */
 extern "C" uint64_t gmm_abi_features(void) {
-  // Bit numbers mirror GMM_FEATURE_* in Core's plugin_loader.h:
-  //   SAVE_SCREENSHOT=0, SAVE_ALL_FILES=1, SAVE_MEDIUM=2,
-  //   SAVE_OVERLAY=3, GAME_VARIANTS=4.
+#ifdef GMM_EXTENSIONS_V1
+  return GMM_V2_FEATURE_SAVE_SCREENSHOT | GMM_V2_FEATURE_SAVE_ALL_FILES |
+         GMM_V2_FEATURE_SAVE_OVERLAY;
+#else
   return (1ull << 0) | (1ull << 1) | (1ull << 3);
+#endif
 }
