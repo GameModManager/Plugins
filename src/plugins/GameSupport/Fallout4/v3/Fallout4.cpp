@@ -15,6 +15,7 @@
 #include <uibase/game_features/dataarchives.h>
 #include <uibase/game_features/igamefeatures.h>
 #include <uibase/game_features/localsavegames.h>
+#include <uibase/game_features/scriptextender.h>
 #include <uibase/gmm/archives.h>
 #include <uibase/executableinfo.h>
 #include <uibase/gmm/game.h>
@@ -171,6 +172,50 @@ private:
   const IPluginGame &game_;
 };
 
+// Reads the COFF Machine field from a PE executable header (0 if unreadable).
+WORD peMachine(const QString &path) {
+  QFile file(path);
+  if (!file.open(QIODevice::ReadOnly))
+    return 0;
+  const QByteArray head = file.read(0x40);
+  if (head.size() < 0x40 || head[0] != 'M' || head[1] != 'Z')
+    return 0;
+  const auto u16 = [](const QByteArray &b, int at) {
+    return static_cast<WORD>(static_cast<unsigned char>(b[at]) |
+                             (static_cast<unsigned char>(b[at + 1]) << 8));
+  };
+  const auto u32 = [&u16](const QByteArray &b, int at) {
+    return static_cast<quint32>(u16(b, at)) |
+           (static_cast<quint32>(u16(b, at + 2)) << 16);
+  };
+  if (!file.seek(u32(head, 0x3C)))
+    return 0;
+  const QByteArray sig = file.read(6);
+  if (sig.size() < 6 || sig[0] != 'P' || sig[1] != 'E' || sig[2] != 0 || sig[3] != 0)
+    return 0;
+  return u16(sig, 4);
+}
+
+class Fallout4ScriptExtender : public MOBase::ScriptExtender {
+public:
+  explicit Fallout4ScriptExtender(const IPluginGame &game) : game_(game) {}
+  QString BinaryName() const override { return "f4se_loader.exe"; }
+  QString PluginPath() const override { return "f4se/plugins"; }
+  QString loaderName() const override { return BinaryName(); }
+  QString loaderPath() const override {
+    return game_.gameDirectory().absoluteFilePath(loaderName());
+  }
+  QString savegameExtension() const override { return "f4se"; }
+  bool isInstalled() const override {
+    return game_.gameDirectory().exists(loaderName());
+  }
+  QString getExtenderVersion() const override { return getFileVersion(loaderPath()); }
+  WORD getArch() const override { return peMachine(loaderPath()); }
+
+private:
+  const IPluginGame &game_;
+};
+
 class GameFallout4 : public IPluginGame,
                      public IPluginDiagnose,
                      public MOBase::gmm::IGameBuilds,
@@ -188,6 +233,7 @@ public:
     auto *features = organizer->gameFeatures();
     features->registerFeature(this, std::make_shared<Fallout4Archives>(), 0);
     features->registerFeature(this, std::make_shared<Fallout4LocalSavegames>(*this), 0);
+    features->registerFeature(this, std::make_shared<Fallout4ScriptExtender>(*this), 0);
     return true;
   }
   QString name() const override { return "Fallout 4"; }
